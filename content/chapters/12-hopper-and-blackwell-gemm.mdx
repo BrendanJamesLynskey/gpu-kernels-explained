@@ -15,7 +15,7 @@
 
 <span id="k-warp-spec" />
 
-So a kernel splits its warps by role, which is called **warp specialisation**. A producer warp does nothing but issue TMA loads into a ring of shared-memory **stages**; the MMA issuer waits for a stage to fill, multiplies it and releases it; an epilogue reads finished accumulators, converts them and stores C. Two barriers per stage (full, empty) hand the slots back and forth. The animation runs that loop for one CTA: <V of="tc.pipe.default.params.tiles" fmt="int" /> output tiles of <V of="tc.pipe.default.params.ksteps" fmt="int" /> K-slices each.
+So a kernel splits its warps by role, which is called **warp specialisation**. A producer warp does nothing but issue TMA loads into a ring of shared-memory **stages**; the MMA issuer waits for a stage to fill, multiplies it and releases it; an epilogue reads finished accumulators, converts them and stores C. Two barriers per stage (full, empty) hand the slots back and forth. In the equation above, $\Delta$ is the steady-state time per K-slice (the slice of the K dimension one MMA consumes), $t_{\text{mma}}$ the time one MMA takes, $t_{\text{issue}}$ the interval between TMA load requests, $t_{\text{load}}$ a load's latency, and $S$ the number of stages in the ring. The animation runs that loop for one CTA: <V of="tc.pipe.default.params.tiles" fmt="int" /> output tiles of <V of="tc.pipe.default.params.ksteps" fmt="int" /> K-slices each.
 
 <span id="k-defaults" />
 
@@ -65,7 +65,7 @@ NVFP4's smaller blocks and finer E4M3 scale track the data more closely than MXF
 
 <Layer kind="maths">
 
-Number the K-slices $g = t K + k$ (tile $t$, slice $k$), with $S$ stages and $A$ accumulator buffers. The schedule is a set of max-plus recurrences:
+Number the K-slices $g = t K + k$ (tile $t$, slice $k$), with $S$ stages and $A$ accumulator buffers; $K$ is the number of slices per tile, $T$ the number of tiles and $t_{\text{epi}}$ the epilogue time. $L_g$, $M_g$ and $D_g$ are the times at which slice $g$'s load starts, its MMA starts and its MMA finishes, and $E_t$ is when tile $t$'s epilogue finishes. The schedule is a set of max-plus recurrences:
 
 $$
 \begin{aligned}

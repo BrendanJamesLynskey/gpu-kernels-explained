@@ -13,6 +13,8 @@ A GPU runs threads in groups of 32 called **warps**. A warp issues one instructi
 
 When they do not agree, at an `if` whose condition differs between lanes, the warp **diverges**: "the warp executes each branch path taken, disabling threads that are not on that path." In the animation, each row is one issued instruction. With `i < 8`, lanes 0–7 run the if-path while lanes 8–31 sit masked off (hatched); then lanes 8–31 run the else-path while 0–7 wait; then all 32 carry on together. Both paths cost the whole warp time.
 
+The equation above scores this: $\eta$ (eta) is the SIMT efficiency, $S$ the number of instructions the warp issues, and $a_s$ the number of lanes active in instruction $s$. Here `i` is a lane's index within the warp (0 to 31) and $k$ is a number set in the widget.
+
 <span id="k-conditions" />
 
 Try the conditions:

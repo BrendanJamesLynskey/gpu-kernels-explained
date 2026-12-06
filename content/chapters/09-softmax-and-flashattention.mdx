@@ -9,7 +9,7 @@
 
 <span id="k-standard" />
 
-Attention computes $S = QK^\top$ (an $N \times N$ matrix of scores for a sequence of $N$ tokens), takes a softmax along each row to get $P$, and returns $O = PV$. Done as three separate kernels, **standard attention** writes $S$ to HBM, reads it back for the softmax, writes $P$, and reads it again for the product: four passes over $N^2$ numbers. At $N = 4096$ and head dimension 64 that is <V of="a100.attn.n4096_d64_b128.standard" fmt="bytes" /> for one head, almost all of it the score matrix.
+Attention computes $S = QK^\top$ (an $N \times N$ matrix of scores for a sequence of $N$ tokens), takes a softmax along each row to get $P$, and returns $O = PV$. Done as three separate kernels, **standard attention** writes $S$ to HBM, reads it back for the softmax, writes $P$, and reads it again for the product: four passes over $N^2$ numbers. In the equation above, $d$ is the head dimension (the length of each query, key and value vector), $e$ the number of bytes in one value (unrelated to the $e^{x}$ of the softmax below), $B_{\text{std}}$ and $B_{\text{flash}}$ the HBM bytes each method moves, and $B_r$ the number of queries in a block (defined next). At $N = 4096$ and head dimension 64 that is <V of="a100.attn.n4096_d64_b128.standard" fmt="bytes" /> for one head, almost all of it the score matrix.
 
 <span id="k-flash" />
 
@@ -30,7 +30,7 @@ The obstacle is the softmax: each output row needs $\sum_j e^{s_j}$ over the _wh
 
 <span id="k-online" />
 
-A safe softmax subtracts the row's maximum before exponentiating, so nothing overflows: $p_i = e^{x_i - m} / \sum_j e^{x_j - m}$. That seems to need two passes (find $m$, then sum), and a third to normalise. Milakov and Gimelshein (2018) showed that one pass is enough: keep a running maximum $m$ and a running sum $\ell$ of $e^{x - m}$. When a new block brings a larger maximum $m'$, every term already in $\ell$ was computed against the old $m$ and is too large by $e^{m' - m}$, the same factor for all of them, so multiplying $\ell$ by $e^{m - m'}$ fixes them all at once. Step through the animation and watch the bars below the scores: they all shrink together when the maximum rises.
+In the equation above, $x_j$ are the scores of one row of $S$ that arrive in the new block, $m$ and $\ell$ the running maximum and running sum so far, and $m'$ and $\ell'$ their updated values. A safe softmax subtracts the row's maximum before exponentiating, so nothing overflows: $p_i = e^{x_i - m} / \sum_j e^{x_j - m}$. That seems to need two passes (find $m$, then sum), and a third to normalise. Milakov and Gimelshein (2018) showed that one pass is enough: keep a running maximum $m$ and a running sum $\ell$ of $e^{x - m}$. When a new block brings a larger maximum $m'$, every term already in $\ell$ was computed against the old $m$ and is too large by $e^{m' - m}$, the same factor for all of them, so multiplying $\ell$ by $e^{m - m'}$ fixes them all at once. Step through the animation and watch the bars below the scores: they all shrink together when the maximum rises.
 
 FlashAttention keeps exactly these two numbers per query row, and rescales its partial output row $O_i$ by the same factor, which is why it can stream $K$ and $V$ through without ever seeing a whole row of scores.
 
@@ -38,7 +38,7 @@ FlashAttention keeps exactly these two numbers per query row, and rescales its p
 
 <Callout kind="illustrative">
 
-The byte counts are the model's for one head, forward pass, FP16/BF16 values: standard attention as the paper's Algorithm 0 (write $S$, read it, write $P$, read it), FlashAttention-2 with square blocks, the two bounds for $K$ and $V$ re-reads. Real kernels sit between the bounds, and closer to the lower one when the heads in flight share L2. The on-chip working set (the $Q$, $K$ and $V$ tiles, the score tile and the output accumulator in FP32) must fit in shared memory and registers; on the A100, $B = 128$ with $d = 128$ comes to <V of="a100.attn.n4096_d128_b128.onchip" fmt="kib" />, more than shared memory alone holds, so real kernels keep the score tile and the accumulator in registers and choose block sizes per head dimension.
+The byte counts are the model's for one head, forward pass, FP16/BF16 values: standard attention as the paper's Algorithm 0 (write $S$, read it, write $P$, read it), FlashAttention-2 with square blocks, the two bounds for $K$ and $V$ re-reads. Real kernels sit between the bounds, and closer to the lower one when the heads in flight share L2. The on-chip working set (the $Q$, $K$ and $V$ tiles, the score tile and the output accumulator in FP32) must fit in shared memory and registers; on the A100, $B = 128$ (the block size, $B_r = B_c$) with $d = 128$ comes to <V of="a100.attn.n4096_d128_b128.onchip" fmt="kib" />, more than shared memory alone holds, so real kernels keep the score tile and the accumulator in registers and choose block sizes per head dimension.
 
 </Callout>
 

@@ -16,6 +16,8 @@ A GPU has separate engines for moving data and for computing on it, and a fast k
 
 The animation is the model's schedule for six tiles on three engines: copy in, compute, copy out. With **one buffer**, a tile cannot load until the previous tile's compute has freed the buffer, so loading and computing alternate and the compute engine waits (the hatching). With **two**, tile $i+1$ loads while tile $i$ computes: after the first load, the kernel runs at the pace of its slowest engine. A third buffer only helps when the engines' times vary; with the fixed times here it changes nothing. Try the copy-heavy workload: overlap still helps, but now the copy engine sets the pace and the compute engine waits instead.
 
+In the equation above, $n$ is the number of tiles, $t_{\text{load}}$, $t_{\text{comp}}$ and $t_{\text{store}}$ the time one tile takes on each engine, and $T_1$ and $T_{\ge 2}$ the total time with one buffer and with two or more.
+
 </Layer>
 
 <SplitKWidget>
@@ -30,6 +32,8 @@ The animation is the model's schedule for six tiles on three engines: copy in, c
 <span id="k-splitk" />
 
 Overlap needs enough independent work. A GEMM with a small output and a long $k$ (a 512 × 512 result from 16,384-long dot products, as in some projection layers at small batch) has only 16 output tiles of 128 × 128: 16 blocks for <V of="a100.sms" fmt="int" /> SMs on an A100, so 85% of the GPU sits idle. **Split-K** cuts the $k$ dimension into $s$ slices: each block computes a partial sum of one tile over one slice, and a second pass adds the $s$ partial sums. More blocks fill more SMs, at the price of writing and re-reading the partial sums.
+
+In the equation above, $T$ is the total time; the output is $m \times n$ (here $n$ is a matrix width, not the tile count above) and is cut into 128 × 128 tiles of $b_m \times b_n$ (`tiles` of them); $P$ is the GPU's peak arithmetic rate, SMs its number of SMs, and $W_{\text{HBM}}$ its HBM bandwidth. The first term is the compute waves, the second the partial sums' write and read-back.
 
 Step through the split counts: the time falls almost as $1/s$ while the blocks still fit in one wave, then jumps when they spill into a second wave of mostly idle SMs. On the A100 the best split is 6 (96 blocks, one wave): <V of="a100.splitk.6.total" fmt="time" /> instead of <V of="a100.splitk.1.total" fmt="time" />. On the H100, with 132 SMs, 8 splits (128 blocks) still fit one wave. Libraries choose the split by such a model; **Stream-K** (Osama et al., 2023) goes further and gives every SM an equal share of the total multiply-add work, so there is no partial wave at all.
 

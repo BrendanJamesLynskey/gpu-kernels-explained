@@ -13,6 +13,8 @@ An SM keeps many warps resident at once and switches between them every cycle: w
 
 How many warps fit depends on what each block asks for. The scheduler places a block on an SM only if the SM still has room for all of it: its **warp slots**, its **registers** (the SM has 65,536), its **shared memory** (up to <V of="a100.smem_per_sm" fmt="kib" /> on the A100, <V of="h100.smem_per_sm" fmt="kib" /> on the H100) and one of the 32 **block slots**. The animation places blocks one at a time until the next one does not fit; the resource that ran out is the **limiter**.
 
+In the equation above, $B$ is the number of blocks that fit on one SM, $w$ the number of warps in each block, and $B_{\text{warps}}$, $B_{\text{regs}}$ and $B_{\text{smem}}$ the number of blocks the warp slots, the registers and the shared memory would each allow; 32 is the block-slot limit and 64 the warp-slot count. Occupancy (occ.) is the share of the 64 warp slots in use.
+
 <span id="k-examples" />
 
 Try the guide's two examples on the A100 (shared memory at 0):
@@ -36,7 +38,7 @@ The limits follow the CUDA Toolkit's occupancy calculator (`cuda_occupancy.h`) f
 
 <Layer kind="maths">
 
-A block of $T$ threads is $w = \lceil T / 32 \rceil$ warps. With $r$ registers per thread, each warp is allocated $r_w = 256 \lceil 32r / 256 \rceil$ registers, from one of 4 sub-partitions of $65536 / 4 = 16384$ registers. With $s$ bytes of shared memory per block, the block is allocated $s_b = 128 \lceil (s + 1024)/128 \rceil$ bytes. Then the SM holds
+A block of $T$ threads is $w = \lceil T / 32 \rceil$ warps. With $r$ registers per thread, each warp is allocated $r_w = 256 \lceil 32r / 256 \rceil$ registers, from one of 4 sub-partitions of $65536 / 4 = 16384$ registers. With $s$ bytes of shared memory per block, the block is allocated $s_b = 128 \lceil (s + 1024)/128 \rceil$ bytes. Let $S_{\text{SM}}$ be the shared memory the SM has in total. Then the SM holds
 
 $$
 B = \min\left(\left\lfloor \frac{64}{w} \right\rfloor,\ \left\lfloor \frac{4 \lfloor 16384 / r_w \rfloor}{w} \right\rfloor,\ \left\lfloor \frac{S_{\text{SM}}}{s_b} \right\rfloor,\ 32\right)
