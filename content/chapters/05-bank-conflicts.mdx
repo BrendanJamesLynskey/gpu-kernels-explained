@@ -15,7 +15,7 @@ If the 32 lanes of a warp ask for words in 32 different banks, one pass serves t
 
 <span id="k-padding" />
 
-The default is the guide's own example. A 32 × 32 tile of floats, `float s[32][32]`, read down a column (lane $i$ reads `s[i][0]`, as a transpose does): every word sits in column 0, so all 32 requests queue at bank 0 and the warp needs **32 passes**, a 32-way conflict. Now move the padding slider to 1, making the array `s[32][33]`: each row is one word longer, so row $i$'s first word moves to bank $i$, the column becomes a diagonal, and the conflict disappears. The cost is 32 unused words.
+The default is the guide's own example. A 32 × 32 tile of floats, `float s[32][32]`, read down a column (lane $i$ reads `s[i][0]`, as a transpose does): every word sits in column 0, so all 32 requests queue at bank 0 and the warp needs **32 passes**, a 32-way conflict. Now move the padding slider to 1, making the array `s[32][33]`: each row is one word longer, so row $i$'s first word moves to bank $i$, the column becomes a diagonal, and the conflict disappears. The cost is 32 unused words. In general, padding each row by $p$ words puts row $i$'s first word in bank $p\,i \bmod 32$, so the column is read like a stride of $p$ words, which the next paragraph's stride patterns price.
 
 <span id="k-patterns" />
 
