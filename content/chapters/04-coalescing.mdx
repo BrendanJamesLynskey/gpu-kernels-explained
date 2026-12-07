@@ -19,6 +19,8 @@ A warp's load instruction carries 32 addresses, one per lane. The memory system 
 
 Watch the memory panel as the lanes step through: at stride 1 lanes 0–7 share sector 0 and only every eighth lane opens a new one; at stride 8 every lane opens a new sector and the filled words are islands in mostly empty sectors. That empty space is HBM bandwidth spent on nothing.
 
+In the equation above, $\eta$ (eta) is the efficiency, $s_e$ the size in bytes of one element a lane reads, and $N_{\text{sectors}}$ the number of 32-byte sectors the warp's request touches.
+
 <span id="k-culprit" />
 
 The usual culprit is a two-dimensional array walked the wrong way. In row-major storage, consecutive `threadIdx.x` should index consecutive columns; if they index rows, the stride is the row length and every lane gets its own sector. A matrix transpose has to do one of the two, which is why it stages a tile through shared memory ([chapter 5](/learn/05-bank-conflicts)).

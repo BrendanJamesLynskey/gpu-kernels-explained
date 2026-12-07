@@ -9,7 +9,9 @@
 
 <span id="k-four-ways" />
 
-A matrix multiply $C = AB$ does $2n^3$ flops on $3n^2$ numbers, so in principle every number can be reused $n$ times. A kernel's whole job is to arrange that reuse close to the ALUs. The animation shows four ways, on a problem small enough to draw: a 16 × 16 × 16 multiply, worked a block of C at a time, with the k dimension in slices of 4.
+A matrix multiply $C = AB$ of $n \times n$ matrices does $2n^3$ flops on $3n^2$ numbers, so in principle every number can be reused $n$ times. A kernel's whole job is to arrange that reuse close to the ALUs. The animation shows four ways, on a problem small enough to draw: a 16 × 16 × 16 multiply, worked a block of C at a time, with the k dimension in slices of 4.
+
+In the equation above, a block of threads computes a $b_m \times b_n$ tile of C and steps through k in slices of depth $b_k$; $e$ is the number of bytes in one value, and $I_{\text{global}}$ is the block's arithmetic intensity at global memory (flops per byte loaded).
 
 1. **Naive.** One thread per output; each thread reads its row of A and its column of B straight from global memory. Every value of A is fetched once per column of C. The counters stop at <V of="a100.gemm.naive.ai.l2" fmt="ai" /> on the 4096³ problem: the GPU spends its time waiting.
 2. **Tiled in shared memory.** A block of threads loads a tile of A and a tile of B into shared memory together, once, and every thread of the block reads them from there. A value fetched from global memory is now used by a whole row or column of the block: intensity at L2 rises to <V of="a100.gemm.smem.ai.l2" fmt="ai" /> for 32 × 32 blocks. But each multiply-add still reads two values from shared memory, so shared memory becomes the limit ([chapter 1](/learn/01-memory-hierarchy)).

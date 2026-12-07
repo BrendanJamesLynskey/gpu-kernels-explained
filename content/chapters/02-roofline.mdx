@@ -9,7 +9,7 @@
 
 <span id="k-ridge" />
 
-[Chapter 1](/learn/01-memory-hierarchy) found each kernel's slowest level. The **roofline** (Williams, Waterman and Patterson, 2009) turns the most common case, HBM against the ALUs, into one picture. Put a kernel's **arithmetic intensity** $I$, the flops it does per byte it moves from HBM, on the horizontal axis. Then the best it can do is either limited by the bandwidth (the sloped line: each byte delivered allows $I$ flops) or by the peak (the flat roof). The two meet at the **ridge point**: <V of="a100.ridge_fp32" fmt="ai" /> for the A100's FP32 units, <V of="h100.ridge_fp32" fmt="ai" /> for the H100's.
+[Chapter 1](/learn/01-memory-hierarchy) found each kernel's slowest level. The **roofline** (Williams, Waterman and Patterson, 2009) turns the most common case, HBM against the ALUs, into one picture. Put a kernel's **arithmetic intensity** $I$, the flops it does per byte it moves from HBM, on the horizontal axis. Then the best it can do is either limited by the bandwidth (the sloped line: each byte delivered allows $I$ flops) or by the peak (the flat roof). In the equation above, $P_{\text{peak}}$ is the GPU's peak arithmetic rate (flops per second), $W_{\text{HBM}}$ its HBM bandwidth (bytes per second) and $P(I)$ the speed the kernel can attain. The two meet at the **ridge point**: <V of="a100.ridge_fp32" fmt="ai" /> for the A100's FP32 units, <V of="h100.ridge_fp32" fmt="ai" /> for the H100's.
 
 <span id="k-sweep" />
 
